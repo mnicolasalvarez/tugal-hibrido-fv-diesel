@@ -6,6 +6,8 @@ Compañía Minera San Gerónimo"* (Ingeniería Civil Industrial, Universidad Cen
 
 Autor: Mario Nicolás Álvarez Ávalos.
 
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mnicolasalvarez/tugal-hibrido-fv-diesel/blob/main/modelo_tugal.ipynb)
+
 ## Contenido
 
 | Archivo | Descripción |
@@ -37,8 +39,8 @@ jupyter notebook modelo_tugal.ipynb
    modelo PVWatts con γ = −0,29 %/°C y 10 % de pérdidas. Inclinación 30°, orientación norte, albedo 0,25.
 3. **Despacho horario (8.760 h).** FV → carga → batería → generador. El generador parte con SOC ≤ 15 % y se detiene con SOC ≥ 35 %
    (estrategia de seguimiento de carga con histéresis); SOC mínimo 10 %; consumo F = a + b·P.
-4. **Evaluación económica.** Valor Actual de Costos (VAC) en USD constantes, horizonte de 20 años, tasa de 10 % real
-   (sensibilidad 6–14 %), reposición del inversor (año 10) y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)), valor residual lineal.
+4. **Evaluación económica.** Valor Actual de Costos (VAC) en USD constantes, horizonte de 20 años, tasa de 12 %
+   (sensibilidad 6–16 %), reposición del inversor (año 10) y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)), valor residual lineal.
 
 Los precios están en `PRECIOS` (CLP netos de IVA, noviembre–diciembre 2026) y pueden modificarse para recalcular.
 
