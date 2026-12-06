@@ -255,7 +255,7 @@ def vac(flujos, r):
     return sum(c / (1 + r) ** t for t, c in enumerate(flujos))
 
 def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arriendo=None,
-                       capex_factor=1.0, bat_precio=None, rep_inv=10):
+                       capex_factor=1.0, bat_precio=None, rep_inv=10, vida_bat_max=15):
     """Flujos de costos anuales en USD (positivos = costo).
     alt: 'P1' actual; 'P2' híbrido + generador arrendado; 'P3' híbrido + generador propio."""
     p = PRECIOS
@@ -278,7 +278,7 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
     if alt == 'P3':
         f[0] += usd(p['gen_propio'] + p['gen_instal'])
     # reposiciones
-    vida_bat = min(15, int(BAT['cycles_eol'] / max(sim['ciclos_anio'], 1e-6)))
+    vida_bat = min(vida_bat_max, int(BAT['cycles_eol'] / max(sim['ciclos_anio'], 1e-6)))
     f[rep_inv] += usd(p['inversor'])
     t = vida_bat
     reps = []
