@@ -290,6 +290,6 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
     res_inv = usd(p['inversor']) * max(0, (rep_inv + 10 - H)) / 10 if rep_inv + 10 > H else 0
     pan = p['pallet36'] + (n_pan - 36) * p['panel'] if n_pan >= 36 else n_pan * p['panel']
     res_pv = usd(pan + int(np.ceil(n_pan / 6)) * p['mesa']) * (25 - H) / 25
-    res_gen = usd(p['gen_propio']) * 0.5 if alt == 'P3' else 0
-    f[H] -= (res_bat + res_inv + res_pv + res_gen)
+    # el generador propio no conserva valor residual al final del horizonte
+    f[H] -= (res_bat + res_inv + res_pv)
     return f, dict(vida_bat=vida_bat, reposiciones_bat=reps)
