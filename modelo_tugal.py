@@ -531,13 +531,14 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
         arriendo     : tarifa de arriendo [CLP/h] (para sensibilidad).
         capex_factor : multiplicador de la inversión del módulo (por ejemplo, 1,3 = +30 %).
         bat_precio   : precio de cada batería [CLP] (para sensibilidad).
-        rep_inv      : año de reposición del inversor.
+        rep_inv      : año de la primera reposición del inversor (vida útil de 10 años; si
+                       vuelve a cumplir su vida antes del año H, se repone otra vez).
         vida_bat_max : vida máxima de las baterías por envejecimiento calendario [años].
 
     Composición de los flujos:
         Año 0      : inversión del módulo (+ generador propio y su instalación en P3).
         Años 1 a H : combustible + O&M FV + (arriendo por hora en P2 | mantención del generador en P3).
-        Reposiciones: inversor en el año rep_inv; baterías cada vida_bat años, con
+        Reposiciones: inversor en el año rep_inv y luego cada 10 años; baterías cada vida_bat años, con
                       vida_bat = mín(vida_bat_max, ciclos de fin de vida / ciclos por año).
         Año H      : se resta el valor residual lineal de los equipos con vida restante:
                       valor residual = precio × (años de vida restantes / vida útil).
@@ -571,7 +572,10 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
         f[0] += usd(p['gen_propio'] + p['gen_instal'])   # compra e instalación del generador
     # Reposiciones
     vida_bat = min(vida_bat_max, int(BAT['cycles_eol'] / max(sim['ciclos_anio'], 1e-6)))   # vida de las baterías [años]
-    f[rep_inv] += usd(p['inversor'])               # reposición del inversor
+    t_inv = rep_inv
+    reps_inv = []
+    while t_inv <= H - 1:                          # reposición del inversor en rep_inv y cada 10 años
+        f[t_inv] += usd(p['inversor']); reps_inv.append(t_inv); t_inv += 10
     t = vida_bat
     reps = []
     while t <= H - 1:                              # reposición de todas las baterías cada vida_bat años
@@ -579,7 +583,8 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
     # Valor residual lineal al año H
     ult = reps[-1] if reps else 0                  # año de la última compra de baterías
     res_bat = usd(n_bat * bp) * max(0, (ult + vida_bat - H)) / vida_bat                         # baterías
-    res_inv = usd(p['inversor']) * max(0, (rep_inv + 10 - H)) / 10 if rep_inv + 10 > H else 0  # inversor (vida 10 años)
+    ult_inv = reps_inv[-1] if reps_inv else 0      # año de la última compra del inversor
+    res_inv = usd(p['inversor']) * max(0, (ult_inv + 10 - H)) / 10                              # inversor (vida 10 años)
     pan = p['pallet36'] + (n_pan - 36) * p['panel'] if n_pan >= 36 else n_pan * p['panel']
     res_pv = usd(pan + int(np.ceil(n_pan / 6)) * p['mesa']) * (25 - H) / 25                     # paneles y estructura (vida 25 años)
     # El generador propio no conserva valor residual al final del horizonte

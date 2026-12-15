@@ -1,8 +1,8 @@
 # Módulo híbrido fotovoltaico-diésel para faena Tugal
 
 Modelo de simulación horaria y evaluación económica que respalda la memoria de título
-*"Evaluación de prefactibilidad de un sistema modular híbrido fotovoltaico-diésel para faena Tugal,
-Compañía Minera San Gerónimo"* (Ingeniería Civil Industrial, Universidad Central de Chile, 2026).
+*"Evaluación de prefactibilidad técnico-económica de un sistema modular híbrido fotovoltaico-diésel para instalaciones
+de faena minera. Caso: faena Tugal, Compañía Minera San Gerónimo"* (Ingeniería Civil Industrial, Universidad Central de Chile, 2026).
 
 Autor: Mario Nicolás Álvarez Ávalos.
 
@@ -12,35 +12,60 @@ Autor: Mario Nicolás Álvarez Ávalos.
 
 | Archivo | Descripción |
 |---|---|
-| `modelo_tugal.py` | Modelo completo: estimación de la demanda, modelo FV (pvlib), despacho horario y evaluación económica. |
-| `modelo_tugal.ipynb` | Cuaderno documentado (ejecutable en Google Colab) que reproduce todas las tablas del capítulo 6. |
+| `modelo_tugal.py` | Modelo completo y documentado: estimación de la demanda, modelo FV (pvlib), despacho horario y evaluación económica. |
+| `modelo_tugal.ipynb` | Cuaderno documentado (ejecutable en Google Colab o en Jupyter) que reproduce los resultados del capítulo 6 de la memoria. |
 | `data/tmy_tugal_pvgis_2005_2023.csv` | Año meteorológico típico de PVGIS (JRC, Comisión Europea) para −29,770°; −70,920°; 1.370 m s.n.m. |
 | `data/registros_combustible_generador_tugal_2026.csv` | Despachos de diésel al generador del taller Tugal, enero–noviembre 2026 (fecha y hora, litros). |
 | `figuras/` | Figuras generadas por el modelo. |
 
+## Descarga (no requiere cuenta de GitHub)
+
+- **Archivo ZIP:** en esta página, botón verde **Code → Download ZIP**.
+- **Versión fija de la memoria:** sección **Releases**, versión `v1.0`.
+- **Git:** `git clone https://github.com/mnicolasalvarez/tugal-hibrido-fv-diesel.git`
+
 ## Cómo ejecutar
 
-**Google Colab:** abrir `modelo_tugal.ipynb` desde GitHub en Colab (*Archivo → Abrir cuaderno → GitHub*) y ejecutar todas las celdas.
-La primera celda instala `pvlib` y clona este repositorio.
+**Google Colab** (requiere solo una cuenta de Google cualquiera): abrir el enlace del botón *Abrir en Colab* y ejecutar
+*Entorno de ejecución → Ejecutar todas*. La primera celda instala `pvlib` y descarga este repositorio; el cuaderno no usa
+archivos de la cuenta del autor.
 
-**Local:**
+**Local** (Python 3.10 o superior), desde la carpeta descomprimida:
 
 ```bash
 pip install -r requirements.txt
 jupyter notebook modelo_tugal.ipynb
 ```
 
+Reproducción verificada el 14-12-2026 desde una copia descargada sin credenciales, con pvlib 0.16, pandas 3.0 y numpy 2.5.
+
+## Correspondencia con la memoria
+
+| Sección del cuaderno | Resultado | Memoria |
+|---|---|---|
+| 1. Consumo de combustible | 51,7 L/día | Tabla 6.2 |
+| 2. Demanda eléctrica | 91,7 kWh/día; escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
+| 3. Generación fotovoltaica | 2.110 kWh/kWp·año | Tabla 6.11 |
+| 4. Despacho horario | 98,5 % solar; 169 L/año; 34 h de generador | Tablas 6.15 y 6.18 |
+| 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones | Tabla 6.16 |
+| 6. Generador de respaldo | VAC P2 y P3; cobro mínimo de equilibrio | Tabla 6.19 |
+| 7. Ampliación modular | módulos para 92–300 kWh/día | Tabla 6.20 |
+| 8. Sensibilidad | diferencias de VAC por variable | Tabla 6.25 |
+| 9. Escenario pesimista combinado | diferencia P1 − P3 de US$ 109.808 | Tabla 6.25, sección 6.10.4 |
+| 10. Indicadores y financiamiento | VAC por tasa, LCOE, recuperación, crédito y leasing | Tablas 6.24 y 6.26 |
+
 ## Modelo en breve
 
-1. **Demanda.** Se deduce del consumo medio de combustible (51,8 L/día) con la curva del motor Perkins 1103A-33G
+1. **Demanda.** Se deduce del consumo medio de combustible (51,7 L/día) con la curva del motor Perkins 1103A-33G
    (F = a + s·Pm), extrapolada bajo 25 % de carga. La incertidumbre se propaga por Monte Carlo (20.000 simulaciones):
-   consumo ~ N(51,8; 3) L/día, ordenada *a* ± 15 % y eficiencia del alternador U(0,80; 0,90). Resultado: P10 = 70, P50 = 92, P90 = 114 kWh/día.
+   consumo ~ N(51,7; 3) L/día, ordenada *a* ± 15 % y eficiencia del alternador U(0,80; 0,90). Resultado: P10 = 70, P50 = 92, P90 = 113 kWh/día.
 2. **Generación FV.** Transposición de Perez, temperatura de celda SAPM (vidrio-vidrio, estructura abierta),
    modelo PVWatts con γ = −0,29 %/°C y 10 % de pérdidas. Inclinación 30°, orientación norte, albedo 0,25.
-3. **Despacho horario (8.760 h).** FV → carga → batería → generador. El generador parte con SOC ≤ 15 % y se detiene con SOC ≥ 35 %
-   (estrategia de seguimiento de carga con histéresis); SOC mínimo 10 %; consumo F = a + b·P.
-4. **Evaluación económica.** Valor Actual de Costos (VAC) en USD constantes, horizonte de 20 años, tasa de 12 %
-   (sensibilidad 6–16 %), reposición del inversor (año 10) y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)), valor residual lineal.
+3. **Despacho horario (8.760 h).** FV → carga → batería → generador. El generador parte con SOC ≤ 15 % y se detiene con SOC ≥ 35 %;
+   SOC mínimo 10 %; consumo F = a + b·P.
+4. **Evaluación económica.** Valor Actual de Costos (VAC) en US$ constantes, horizonte de 20 años, tasa real de 12 %
+   (sensibilidad 6–16 %), reposición del inversor cada 10 años y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)),
+   valor residual lineal de paneles, baterías e inversor; el generador propio no tiene valor residual.
 
 Los precios están en `PRECIOS` (CLP netos de IVA, noviembre–diciembre 2026) y pueden modificarse para recalcular.
 
