@@ -46,8 +46,8 @@ Reproducción verificada el 20-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
 | 1. Consumo de combustible | 51,7 L/día | Tabla 6.2 |
 | 2. Demanda eléctrica | 91,7 kWh/día; escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
 | 3. Generación fotovoltaica | 2.110 kWh/kWp·año | Tabla 6.11 |
-| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador; horas con respaldo forzado | Tablas 6.15 y 6.18; sección 6.4.2 |
-| 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones; 40 o 48 paneles con menor generación (5.1) | Tabla 6.16 y sección 6.6.2 |
+| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador; horas con respaldo forzado; indicadores complementarios (4.1) | Tablas 6.15 y 6.18; sección 6.4.2 |
+| 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones; 40 o 48 paneles con menor generación (5.1); umbral de diésel por batería (5.2) | Tabla 6.16; secciones 6.6.2 y 6.6.3 |
 | 6. Generador de respaldo | VAC P2 y P3; cobro mínimo de equilibrio | Tabla 6.19 |
 | 7. Ampliación modular | etapas desde el módulo inicial de 5 baterías, con costo e inversión acumulada | Tabla 6.20 |
 | 8. Sensibilidad | diferencias de VAC por variable, incluida la recuperación del impuesto específico | Tabla 6.25 |
@@ -73,7 +73,7 @@ El precio del diésel ($1.198,43/L) incluye el impuesto específico, que hoy no 
 
 ## Versiones
 
-- `v1.2` (memoria V6, diciembre de 2026): tasa de descuento de CMSG de 11,2 % real (constante `TASA`), dólar observado del 19-11-2026 ($1.002,07) y TIR incremental del escenario pesimista combinado; horas con respaldo forzado (`forced_h`) y efecto de una menor generación en la elección entre 40 y 48 paneles (cuaderno, sección 5.1).
+- `v1.2` (memoria V6, diciembre de 2026): tasa de descuento de CMSG de 11,2 % real (constante `TASA`), dólar observado del 19-11-2026 ($1.002,07) y TIR incremental del escenario pesimista combinado; horas con respaldo forzado (`forced_h`) efecto de una menor generación en la elección entre 40 y 48 paneles, con degradación gradual (`vac_degradacion`, cuaderno 5.1), umbral de diésel por batería con reposición y valor residual (`umbral_bateria`, cuaderno 5.2) e indicadores complementarios de la Tabla B.2 (`separacion_filas`, cuaderno 4.1).
 - `v1.1` (memoria V6, diciembre de 2026): se incorporan al despacho los límites de corriente del inversor (350 A) y de descarga
   de las baterías (0,5C) y el límite de salida del inversor para paneles y baterías; nueva tabla de etapas de ampliación;
   sensibilidad de la recuperación del impuesto específico; TIR incremental en el cuaderno.

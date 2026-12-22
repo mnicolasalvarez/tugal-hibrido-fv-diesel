@@ -603,3 +603,56 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
     # El generador propio no conserva valor residual al final del horizonte
     f[H] -= (res_bat + res_inv + res_pv)
     return f, dict(vida_bat=vida_bat, reposiciones_bat=reps)
+
+def umbral_bateria(r, sim=None, H=20, vida_bat=15, p_recarga=12.0, gen=None):
+    """Diésel y horas de generador al año que debe evitar una batería adicional para justificarse.
+
+    Costo de la batería en valor presente: compra con contingencia en el año 0, reposición en el
+    año vida_bat (sin contingencia) y valor residual lineal en el año H. Se anualiza con el factor
+    de recuperación de capital, CAE = VP · r / (1 − (1 + r)^−H), y se divide por el precio del diésel
+    [USD/L] para obtener el umbral en litros. Para expresarlo en horas se usa el consumo medio del
+    generador en la simulación sim (litros / horas); sin sim, el consumo con la carga p_recarga [kW].
+    """
+    g = GEN_PROPIO if gen is None else gen
+    p = PRECIOS
+    b0 = p['bateria'] * 1.1 / FX; brep = p['bateria'] / FX
+    vp = b0
+    t = vida_bat
+    while t <= H - 1:
+        vp += brep / (1 + r) ** t; ult = t; t += vida_bat
+    vp -= brep * max(0, ult + vida_bat - H) / vida_bat / (1 + r) ** H
+    cae = vp * r / (1 - (1 + r) ** -H)
+    litro = p['diesel'] / FX
+    lph = sim['fuel'] / sim['gen_h'] if sim is not None and sim['gen_h'] > 0 else g['a'] + g['b'] * p_recarga
+    return dict(vp_usd=vp, cae_usd=cae, usd_litro=litro, umbral_L=cae / litro, L_por_hora=lph,
+                hora_gen_usd=lph * litro, umbral_h=cae / litro / lph)
+
+def separacion_filas(largo=2.382, incl=30.0, lat=None, hora_solar=10.0, decl=23.44):
+    """Paso entre filas de paneles para que no se sombreen a la hora_solar del solsticio de invierno [m].
+
+    d = L·cos β + L·sin β / tan α_p, con α_p el ángulo de perfil del sol (altura solar proyectada en
+    el plano perpendicular a las filas, orientadas al norte). Se mide entre bordes equivalentes.
+    """
+    lat = np.radians(LAT if lat is None else lat); dec = np.radians(decl); h = np.radians(15 * (hora_solar - 12))
+    alt = np.arcsin(np.sin(lat) * np.sin(dec) + np.cos(lat) * np.cos(dec) * np.cos(h))
+    este = -np.cos(dec) * np.sin(h); norte = np.sin(dec) * np.cos(lat) - np.cos(dec) * np.cos(h) * np.sin(lat)
+    ap = np.arctan(np.tan(alt) * np.hypot(este, norte) / norte)
+    b = np.radians(incl)
+    return dict(angulo_perfil=np.degrees(ap), paso_m=largo * np.cos(b) + largo * np.sin(b) / np.tan(ap))
+
+def vac_degradacion(sitio, kwp, n_bat, kwh_dia, r, deg=0.004, H=20, n_pan=48, gen=None, pasos=9):
+    """VAC de P3 con degradación gradual de los paneles [USD].
+
+    La generación del año t es (1 − deg)^t veces la inicial. El consumo de diésel de cada año se
+    interpola entre simulaciones con la generación reducida, y el mayor gasto en diésel respecto
+    del caso sin degradación se suma al VAC base, descontado año a año.
+    """
+    g = GEN_PROPIO if gen is None else gen
+    base = simular(sitio, kwp, n_bat, kwh_dia, gen=g)
+    v0 = vac(flujos_alternativa('P3', base, n_pan=n_pan, n_bat=n_bat)[0], r)
+    fmin = (1 - deg) ** H
+    xs = np.linspace(fmin, 1.0, pasos)
+    ys = [simular(sitio, kwp * x, n_bat, kwh_dia, gen=g)['fuel'] for x in xs]
+    extra = sum((np.interp((1 - deg) ** t, xs, ys) - base['fuel']) * PRECIOS['diesel'] / FX / (1 + r) ** t
+                for t in range(1, H + 1))
+    return v0 + extra
