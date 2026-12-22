@@ -74,7 +74,8 @@ import pvlib
 # Ubicación del taller de faena Tugal (para calcular la posición del sol).
 LAT, LON, ALT = -29.770, -70.920, 1370.0   # latitud [°], longitud [°], altitud [m s. n. m.]
 UTC_OFFSET_H = -4            # diferencia entre la hora local estándar de Chile continental y UTC [h]
-FX = 1013.7                  # tipo de cambio [CLP por USD], dólar observado del 19-11-2026
+FX = 1002.07                 # tipo de cambio [CLP por USD], dólar observado del 19-11-2026
+TASA = 0.112                 # tasa de descuento real anual de CMSG [fracción]
 
 # Campo fotovoltaico
 PV = dict(
@@ -396,6 +397,7 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
         bat_throughput energía descargada de las baterías [kWh]
         solar_frac    fracción de la demanda que no aporta el generador [-]
         ciclos_anio   ciclos equivalentes completos de las baterías por año [-]
+        forced_h      horas con respaldo forzado (SOC en el mínimo antes de la partida por histéresis) [h]
     """
     pvdc, poa = sitio.pv_dc(kwp)          # generación FV horaria [kW]
     L = serie_demanda(sitio, kwh_dia)     # demanda horaria [kW]
@@ -405,7 +407,7 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
     pdis = min(n_bat * BAT['c_dis'] * BAT['e_unit'], p_dc_inv)    # potencia máxima de descarga del banco [kW]
     pinv = n_inv * INV['p_ac']            # potencia máxima de salida de los inversores [kW]
     soc = 0.6 * E                         # estado de carga inicial: 60 % [kWh]
-    on = False; starts = 0
+    on = False; starts = 0; forced = 0     # forced: horas con respaldo forzado del generador
     # Vectores para guardar el resultado de cada hora
     o = {k: np.zeros(8760) for k in ('gen', 'fuel', 'curt', 'unmet', 'soc', 'dis', 'pvuse', 'on')}
     for t in range(8760):
@@ -441,6 +443,7 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
             if not on and g == 0:
                 starts += 1
             g2 = min(rest, gen['p_max'] - g); g += g2; rest -= g2
+            forced += 1
             if E == 0:
                 on = False
         # Registro de la hora
@@ -458,6 +461,7 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
              bat_throughput=float(o['dis'].sum()))
     # Fracción solar = 1 − energía del generador / demanda
     r['solar_frac'] = 1 - r['gen_kwh'] / r['load']
+    r['forced_h'] = forced                # horas en que el SOC llegó al mínimo y operó el respaldo forzado
     # Ciclos equivalentes = energía descargada / capacidad útil del banco (E · 90 %)
     r['ciclos_anio'] = r['bat_throughput'] / (E * (1 - BAT['soc_min'])) if E > 0 else 0
     if detalle:

@@ -21,7 +21,7 @@ Autor: Mario Nicolás Álvarez Ávalos.
 ## Descarga (no requiere cuenta de GitHub)
 
 - **Archivo ZIP:** en esta página, botón verde **Code → Download ZIP**.
-- **Versión fija de la memoria:** sección **Releases**, versión `v1.1` (memoria V6). La versión `v1.0` corresponde a la memoria V5.
+- **Versión fija de la memoria:** sección **Releases**, versión `v1.2` (memoria V6). La versión `v1.0` corresponde a la memoria V5.
 - **Git:** `git clone https://github.com/mnicolasalvarez/tugal-hibrido-fv-diesel.git`
 
 ## Cómo ejecutar
@@ -46,12 +46,12 @@ Reproducción verificada el 20-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
 | 1. Consumo de combustible | 51,7 L/día | Tabla 6.2 |
 | 2. Demanda eléctrica | 91,7 kWh/día; escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
 | 3. Generación fotovoltaica | 2.110 kWh/kWp·año | Tabla 6.11 |
-| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador | Tablas 6.15 y 6.18 |
-| 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones | Tabla 6.16 |
+| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador; horas con respaldo forzado | Tablas 6.15 y 6.18; sección 6.4.2 |
+| 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones; 40 o 48 paneles con menor generación (5.1) | Tabla 6.16 y sección 6.6.2 |
 | 6. Generador de respaldo | VAC P2 y P3; cobro mínimo de equilibrio | Tabla 6.19 |
 | 7. Ampliación modular | etapas desde el módulo inicial de 5 baterías, con costo e inversión acumulada | Tabla 6.20 |
 | 8. Sensibilidad | diferencias de VAC por variable, incluida la recuperación del impuesto específico | Tabla 6.25 |
-| 9. Escenario pesimista combinado | diferencia P1 − P3 de US$ 109.812 | Tabla 6.25, sección 6.10.4 |
+| 9. Escenario pesimista combinado | diferencia P1 − P3 de US$ 111.086; TIR incremental de 56,9 % real | Tabla 6.25, sección 6.10.4 |
 | 10. Indicadores y financiamiento | VAC por tasa, LCOE, recuperación, TIR incremental, crédito y leasing | Tablas 6.24 y 6.26 |
 
 ## Modelo en breve
@@ -64,7 +64,7 @@ Reproducción verificada el 20-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
 3. **Despacho horario (8.760 h).** FV → carga → batería → generador. El generador parte con SOC ≤ 15 % y se detiene con SOC ≥ 35 %;
    SOC mínimo 10 %; consumo F = a + b·P. Límites de potencia según fichas técnicas: carga ≤ mín(5 kW por batería; 350 A por inversor),
    descarga ≤ mín(0,5C por batería; 350 A por inversor) y salida del inversor (FV + baterías) ≤ 20 kW.
-4. **Evaluación económica.** Valor Actual de Costos (VAC) en US$ constantes, horizonte de 20 años, tasa real de 12 %
+4. **Evaluación económica.** Valor Actual de Costos (VAC) en US$ constantes, horizonte de 20 años, tasa real de 11,2 %
    (sensibilidad 6–16 %), reposición del inversor cada 10 años y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)),
    valor residual lineal de paneles, baterías e inversor; el generador propio no tiene valor residual.
 
@@ -73,6 +73,7 @@ El precio del diésel ($1.198,43/L) incluye el impuesto específico, que hoy no 
 
 ## Versiones
 
+- `v1.2` (memoria V6, diciembre de 2026): tasa de descuento de CMSG de 11,2 % real (constante `TASA`), dólar observado del 19-11-2026 ($1.002,07) y TIR incremental del escenario pesimista combinado; horas con respaldo forzado (`forced_h`) y efecto de una menor generación en la elección entre 40 y 48 paneles (cuaderno, sección 5.1).
 - `v1.1` (memoria V6, diciembre de 2026): se incorporan al despacho los límites de corriente del inversor (350 A) y de descarga
   de las baterías (0,5C) y el límite de salida del inversor para paneles y baterías; nueva tabla de etapas de ampliación;
   sensibilidad de la recuperación del impuesto específico; TIR incremental en el cuaderno.
