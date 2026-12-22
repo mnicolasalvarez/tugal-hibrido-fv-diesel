@@ -89,6 +89,8 @@ PV = dict(
 INV = dict(
     p_ac=20.0,        # P_inv: potencia de salida continua por inversor [kW]
     eta=0.97,         # η_inv: eficiencia de conversión CC → CA [fracción]
+    i_bat=350.0,      # corriente máxima de carga y de descarga de baterías por inversor [A] (ficha Deye)
+    v_bat=51.2,       # tensión nominal del banco [V]; 350 A × 51,2 V ≈ 17,9 kW por inversor
 )
 
 # Batería de litio-ferrofosfato Deye SE-F16 (51,2 V × 314 Ah)
@@ -98,6 +100,7 @@ BAT = dict(
     eta_d=0.96,       # η_d: eficiencia de descarga [fracción]
     soc_min=0.10,     # SOC mínimo: profundidad de descarga máxima de 90 % (ficha del fabricante)
     p_ch_unit=5.0,    # potencia de carga admisible por batería [kW] (≈ 0,3 C)
+    c_dis=0.5,        # tasa de descarga recomendada por el fabricante [C] (0,5 C ≈ 8 kW por batería)
     cycles_eol=6000,  # ciclos completos hasta el fin de vida útil (70 % de capacidad)
 )
 
@@ -364,8 +367,10 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
       4) Las baterías cubren la demanda que aún falta, sin bajar de SOC_min.
       5) Si todavía falta energía, el generador opera como respaldo forzado.
 
-    Restricciones:  SOC_min · E ≤ SOC ≤ E;  P_gen ≤ p_max;  P_carga ≤ n_bat · p_ch_unit;
-                    salida de los inversores ≤ n_inv · P_inv.
+    Restricciones:  SOC_min · E ≤ SOC ≤ E;  P_gen ≤ p_max;
+                    P_carga    ≤ mín(n_bat · p_ch_unit, n_inv · 350 A · 51,2 V);
+                    P_descarga ≤ mín(n_bat · 0,5 C · E_unit, n_inv · 350 A · 51,2 V);
+                    salida de los inversores (FV + baterías) ≤ n_inv · P_inv.
     Combustible:   F_t = a + b · P_gen,t  si el generador opera en la hora t; si no, 0.
 
     Variables internas del ciclo horario:
@@ -395,7 +400,9 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
     pvdc, poa = sitio.pv_dc(kwp)          # generación FV horaria [kW]
     L = serie_demanda(sitio, kwh_dia)     # demanda horaria [kW]
     E = n_bat * BAT['e_unit']             # capacidad del banco [kWh]
-    pch = n_bat * BAT['p_ch_unit']        # potencia máxima de carga del banco [kW]
+    p_dc_inv = n_inv * INV['i_bat'] * INV['v_bat'] / 1000          # límite de corriente CC del inversor [kW]
+    pch = min(n_bat * BAT['p_ch_unit'], p_dc_inv)                 # potencia máxima de carga del banco [kW]
+    pdis = min(n_bat * BAT['c_dis'] * BAT['e_unit'], p_dc_inv)    # potencia máxima de descarga del banco [kW]
     pinv = n_inv * INV['p_ac']            # potencia máxima de salida de los inversores [kW]
     soc = 0.6 * E                         # estado de carga inicial: 60 % [kWh]
     on = False; starts = 0
@@ -421,10 +428,12 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
             soc += gc * BAT['eta_c']; g = gl + gc
             if soc >= ctrl['soc_stop'] * E - 1e-9:      # parada al alcanzar SOC_stop
                 on = False
-        # 4) Baterías → carga, sin bajar de SOC_min (pierde en la descarga y en el inversor)
+        # 4) Baterías → carga, sin bajar de SOC_min (pierde en la descarga y en el inversor).
+        #    La descarga queda limitada por la potencia de descarga del banco y por la capacidad
+        #    del inversor que no ocupan los paneles.
         if rest > 0 and E > 0:
             avail = (soc - BAT['soc_min'] * E) * BAT['eta_d'] * INV['eta']   # energía entregable [kWh]
-            d = min(rest, max(0.0, avail))
+            d = min(rest, max(0.0, avail), pdis * BAT['eta_d'] * INV['eta'], max(0.0, pinv - pv_to_load))
             soc -= d / (BAT['eta_d'] * INV['eta']); rest -= d
             o['dis'][t] = d / (BAT['eta_d'] * INV['eta'])
         # 5) Respaldo forzado del generador si aún falta energía

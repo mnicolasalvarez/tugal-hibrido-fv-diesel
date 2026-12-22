@@ -21,7 +21,7 @@ Autor: Mario Nicolás Álvarez Ávalos.
 ## Descarga (no requiere cuenta de GitHub)
 
 - **Archivo ZIP:** en esta página, botón verde **Code → Download ZIP**.
-- **Versión fija de la memoria:** sección **Releases**, versión `v1.0`.
+- **Versión fija de la memoria:** sección **Releases**, versión `v1.1` (memoria V6). La versión `v1.0` corresponde a la memoria V5.
 - **Git:** `git clone https://github.com/mnicolasalvarez/tugal-hibrido-fv-diesel.git`
 
 ## Cómo ejecutar
@@ -37,7 +37,7 @@ pip install -r requirements.txt
 jupyter notebook modelo_tugal.ipynb
 ```
 
-Reproducción verificada el 14-12-2026 desde una copia descargada sin credenciales, con pvlib 0.16, pandas 3.0 y numpy 2.5.
+Reproducción verificada el 20-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
 
 ## Correspondencia con la memoria
 
@@ -46,13 +46,13 @@ Reproducción verificada el 14-12-2026 desde una copia descargada sin credencial
 | 1. Consumo de combustible | 51,7 L/día | Tabla 6.2 |
 | 2. Demanda eléctrica | 91,7 kWh/día; escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
 | 3. Generación fotovoltaica | 2.110 kWh/kWp·año | Tabla 6.11 |
-| 4. Despacho horario | 98,5 % solar; 169 L/año; 34 h de generador | Tablas 6.15 y 6.18 |
+| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador | Tablas 6.15 y 6.18 |
 | 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones | Tabla 6.16 |
 | 6. Generador de respaldo | VAC P2 y P3; cobro mínimo de equilibrio | Tabla 6.19 |
-| 7. Ampliación modular | módulos para 92–300 kWh/día | Tabla 6.20 |
-| 8. Sensibilidad | diferencias de VAC por variable | Tabla 6.25 |
-| 9. Escenario pesimista combinado | diferencia P1 − P3 de US$ 109.808 | Tabla 6.25, sección 6.10.4 |
-| 10. Indicadores y financiamiento | VAC por tasa, LCOE, recuperación, crédito y leasing | Tablas 6.24 y 6.26 |
+| 7. Ampliación modular | etapas desde el módulo inicial de 5 baterías, con costo e inversión acumulada | Tabla 6.20 |
+| 8. Sensibilidad | diferencias de VAC por variable, incluida la recuperación del impuesto específico | Tabla 6.25 |
+| 9. Escenario pesimista combinado | diferencia P1 − P3 de US$ 109.812 | Tabla 6.25, sección 6.10.4 |
+| 10. Indicadores y financiamiento | VAC por tasa, LCOE, recuperación, TIR incremental, crédito y leasing | Tablas 6.24 y 6.26 |
 
 ## Modelo en breve
 
@@ -62,12 +62,21 @@ Reproducción verificada el 14-12-2026 desde una copia descargada sin credencial
 2. **Generación FV.** Transposición de Perez, temperatura de celda SAPM (vidrio-vidrio, estructura abierta),
    modelo PVWatts con γ = −0,29 %/°C y 10 % de pérdidas. Inclinación 30°, orientación norte, albedo 0,25.
 3. **Despacho horario (8.760 h).** FV → carga → batería → generador. El generador parte con SOC ≤ 15 % y se detiene con SOC ≥ 35 %;
-   SOC mínimo 10 %; consumo F = a + b·P.
+   SOC mínimo 10 %; consumo F = a + b·P. Límites de potencia según fichas técnicas: carga ≤ mín(5 kW por batería; 350 A por inversor),
+   descarga ≤ mín(0,5C por batería; 350 A por inversor) y salida del inversor (FV + baterías) ≤ 20 kW.
 4. **Evaluación económica.** Valor Actual de Costos (VAC) en US$ constantes, horizonte de 20 años, tasa real de 12 %
    (sensibilidad 6–16 %), reposición del inversor cada 10 años y de las baterías (vida = mín(15 años; 6.000 ciclos / ciclos anuales)),
    valor residual lineal de paneles, baterías e inversor; el generador propio no tiene valor residual.
 
 Los precios están en `PRECIOS` (CLP netos de IVA, noviembre–diciembre 2026) y pueden modificarse para recalcular.
+El precio del diésel ($1.198,43/L) incluye el impuesto específico, que hoy no se recupera en faena Tugal.
+
+## Versiones
+
+- `v1.1` (memoria V6, diciembre de 2026): se incorporan al despacho los límites de corriente del inversor (350 A) y de descarga
+  de las baterías (0,5C) y el límite de salida del inversor para paneles y baterías; nueva tabla de etapas de ampliación;
+  sensibilidad de la recuperación del impuesto específico; TIR incremental en el cuaderno.
+- `v1.0` (memoria V5): versión inicial publicada.
 
 ## Licencia
 
