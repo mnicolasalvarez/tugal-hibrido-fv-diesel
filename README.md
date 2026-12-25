@@ -21,7 +21,7 @@ Autor: Mario Nicolás Álvarez Ávalos.
 ## Descarga (no requiere cuenta de GitHub)
 
 - **Archivo ZIP:** en esta página, botón verde **Code → Download ZIP**.
-- **Versión fija de la memoria:** sección **Releases**, versión `v1.2` (memoria V6). La versión `v1.0` corresponde a la memoria V5.
+- **Versión fija de la memoria:** sección **Releases**, versión `v1.3` (memoria V7). Las versiones anteriores corresponden a las memorias V5 (`v1.0`) y V6 (`v1.1` y `v1.2`).
 - **Git:** `git clone https://github.com/mnicolasalvarez/tugal-hibrido-fv-diesel.git`
 
 ## Cómo ejecutar
@@ -37,16 +37,16 @@ pip install -r requirements.txt
 jupyter notebook modelo_tugal.ipynb
 ```
 
-Reproducción verificada el 20-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
+Reproducción verificada el 25-12-2026 con pvlib 0.16, pandas 3.0 y numpy 2.5.
 
 ## Correspondencia con la memoria
 
 | Sección del cuaderno | Resultado | Memoria |
 |---|---|---|
 | 1. Consumo de combustible | 51,7 L/día | Tabla 6.2 |
-| 2. Demanda eléctrica | 91,7 kWh/día; escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
+| 2. Demanda eléctrica | 91,7 kWh/día (Monte Carlo de 20.000 casos, semilla 1); escenarios 70 / 92 / 113 kWh/día | Tablas 6.8–6.10 |
 | 3. Generación fotovoltaica | 2.110 kWh/kWp·año | Tabla 6.11 |
-| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador; horas con respaldo forzado; indicadores complementarios (4.1) | Tablas 6.15 y 6.18; sección 6.4.2 |
+| 4. Despacho horario | 98,5 % solar; 168 L/año; 34 h de generador; horas con respaldo forzado; SOC inicial y final; indicadores complementarios (4.1); sensibilidad a la capacidad de las baterías (4.2) | Tablas 6.15, 6.18, 6.27 y B.2; secciones 6.4.2, 6.4.3 y 6.6.4 |
 | 5. Selección de la configuración | VAC, VAC esperado y arrepentimiento de 12 configuraciones; 40 o 48 paneles con menor generación (5.1); umbral de diésel por batería (5.2) | Tabla 6.16; secciones 6.6.2 y 6.6.3 |
 | 6. Generador de respaldo | VAC P2 y P3; cobro mínimo de equilibrio | Tabla 6.19 |
 | 7. Ampliación modular | etapas desde el módulo inicial de 5 baterías, con costo e inversión acumulada | Tabla 6.20 |
@@ -73,6 +73,7 @@ El precio del diésel ($1.198,43/L) incluye el impuesto específico, que hoy no 
 
 ## Versiones
 
+- `v1.3` (memoria V7, diciembre de 2026): sensibilidad operacional a la capacidad remanente de las baterías (80 % y 70 %) con `sensibilidad_capacidad` y el parámetro `cap_frac` de `simular` (cuaderno 4.2); condiciones inicial y final del año simulado (`soc_ini`, `soc_fin`, `gen_on_ini`, `gen_on_fin`) y semilla explícita del Monte Carlo. Los resultados del caso base no cambian.
 - `v1.2` (memoria V6, diciembre de 2026): tasa de descuento de CMSG de 11,2 % real (constante `TASA`), dólar observado del 19-11-2026 ($1.002,07) y TIR incremental del escenario pesimista combinado; horas con respaldo forzado (`forced_h`) efecto de una menor generación en la elección entre 40 y 48 paneles, con degradación gradual (`vac_degradacion`, cuaderno 5.1), umbral de diésel por batería con reposición y valor residual (`umbral_bateria`, cuaderno 5.2) e indicadores complementarios de la Tabla B.2 (`separacion_filas`, cuaderno 4.1).
 - `v1.1` (memoria V6, diciembre de 2026): se incorporan al despacho los límites de corriente del inversor (350 A) y de descarga
   de las baterías (0,5C) y el límite de salida del inversor para paneles y baterías; nueva tabla de etapas de ampliación;

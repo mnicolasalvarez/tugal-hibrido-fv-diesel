@@ -102,7 +102,7 @@ BAT = dict(
     soc_min=0.10,     # SOC mínimo: profundidad de descarga máxima de 90 % (ficha del fabricante)
     p_ch_unit=5.0,    # potencia de carga admisible por batería [kW] (≈ 0,3 C)
     c_dis=0.5,        # tasa de descarga recomendada por el fabricante [C] (0,5 C ≈ 8 kW por batería)
-    cycles_eol=6000,  # ciclos completos hasta el fin de vida útil (70 % de capacidad)
+    cycles_eol=6000,  # ciclos completos hasta el fin de vida útil: ≥ 6.000 ciclos a 25 °C con 70 % de capacidad (ficha Deye)
 )
 
 # Estrategia de control del generador (histéresis de estado de carga):
@@ -345,7 +345,7 @@ def serie_demanda(sitio, kwh_dia):
 # =============================================================================
 # 6. DESPACHO HORARIO (BALANCE DE ENERGÍA)
 # =============================================================================
-def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, detalle=False):
+def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, detalle=False, cap_frac=1.0, soc_ini=0.6):
     """Simula las 8.760 horas del año y entrega el desempeño anual del sistema.
 
     Entradas:
@@ -357,6 +357,10 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
         n_inv   : número de inversores (uno por módulo).
         ctrl    : umbrales de partida y parada del generador.
         detalle : si es True, agrega el balance por mes.
+        cap_frac: capacidad efectiva de las baterías como fracción de la nominal (1,0 = caso base).
+                  Solo reduce la energía almacenable; los límites de potencia de carga y descarga
+                  se mantienen, porque los fija el sistema de gestión de la batería (sensibilidad 6.6.4).
+        soc_ini : estado de carga inicial [fracción]; el caso base usa 0,6 y el generador parte apagado.
 
     Orden de despacho en cada hora t:
       1) Los paneles abastecen la demanda:   E_FV→L = mín(L_t, η_inv · P_DC,t, P_inv)
@@ -398,15 +402,17 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
         solar_frac    fracción de la demanda que no aporta el generador [-]
         ciclos_anio   ciclos equivalentes completos de las baterías por año [-]
         forced_h      horas con respaldo forzado (SOC en el mínimo antes de la partida por histéresis) [h]
+        soc_ini, soc_fin       estado de carga al inicio y al final del año [fracción] (el final no se impone)
+        gen_on_ini, gen_on_fin estado del generador al inicio y al final del año (False = apagado)
     """
     pvdc, poa = sitio.pv_dc(kwp)          # generación FV horaria [kW]
     L = serie_demanda(sitio, kwh_dia)     # demanda horaria [kW]
-    E = n_bat * BAT['e_unit']             # capacidad del banco [kWh]
+    E = n_bat * BAT['e_unit'] * cap_frac  # capacidad efectiva del banco [kWh]
     p_dc_inv = n_inv * INV['i_bat'] * INV['v_bat'] / 1000          # límite de corriente CC del inversor [kW]
     pch = min(n_bat * BAT['p_ch_unit'], p_dc_inv)                 # potencia máxima de carga del banco [kW]
     pdis = min(n_bat * BAT['c_dis'] * BAT['e_unit'], p_dc_inv)    # potencia máxima de descarga del banco [kW]
     pinv = n_inv * INV['p_ac']            # potencia máxima de salida de los inversores [kW]
-    soc = 0.6 * E                         # estado de carga inicial: 60 % [kWh]
+    soc = soc_ini * E                     # condición inicial: SOC de 60 % y generador apagado [kWh]
     on = False; starts = 0; forced = 0     # forced: horas con respaldo forzado del generador
     # Vectores para guardar el resultado de cada hora
     o = {k: np.zeros(8760) for k in ('gen', 'fuel', 'curt', 'unmet', 'soc', 'dis', 'pvuse', 'on')}
@@ -462,6 +468,9 @@ def simular(sitio, kwp, n_bat, kwh_dia, gen=GEN_EXISTENTE, n_inv=1, ctrl=CTRL, d
     # Fracción solar = 1 − energía del generador / demanda
     r['solar_frac'] = 1 - r['gen_kwh'] / r['load']
     r['forced_h'] = forced                # horas en que el SOC llegó al mínimo y operó el respaldo forzado
+    # Condiciones inicial y final del año simulado (la final no se impone)
+    r['soc_ini'] = soc_ini; r['soc_fin'] = soc / E if E > 0 else 0.0
+    r['gen_on_ini'] = False; r['gen_on_fin'] = bool(on)
     # Ciclos equivalentes = energía descargada / capacidad útil del banco (E · 90 %)
     r['ciclos_anio'] = r['bat_throughput'] / (E * (1 - BAT['soc_min'])) if E > 0 else 0
     if detalle:
@@ -603,6 +612,23 @@ def flujos_alternativa(alt, sim=None, n_pan=48, n_bat=6, H=20, diesel=None, arri
     # El generador propio no conserva valor residual al final del horizonte
     f[H] -= (res_bat + res_inv + res_pv)
     return f, dict(vida_bat=vida_bat, reposiciones_bat=reps)
+
+def sensibilidad_capacidad(sitio, kwp=29.28, n_bat=5, kwh_dia=92, capacidades=(1.0, 0.8, 0.7), gen=None):
+    """Sensibilidad operacional a la capacidad remanente de las baterías (memoria, sección 6.6.4).
+
+    Mantiene la demanda, el número de baterías y la estrategia de control, y reduce solo la energía
+    almacenable (cap_frac). Entrega, para cada capacidad, el diésel [L/año], las horas de generador,
+    la fracción solar, la energía no servida y el SOC final. Son escenarios sin un año asignado:
+    no modifican el caso base ni la evaluación económica.
+    """
+    g = GEN_PROPIO if gen is None else gen
+    filas = []
+    for c in capacidades:
+        r = simular(sitio, kwp, n_bat, kwh_dia, gen=g, cap_frac=c)
+        filas.append(dict(capacidad=c, diesel_L=r['fuel'], horas_gen=r['gen_h'], fraccion_solar=r['solar_frac'],
+                          no_servida_kWh=r['unmet'], respaldo_forzado_h=r['forced_h'], ciclos_anio=r['ciclos_anio'],
+                          soc_fin=r['soc_fin']))
+    return pd.DataFrame(filas)
 
 def umbral_bateria(r, sim=None, H=20, vida_bat=15, p_recarga=12.0, gen=None):
     """Diésel y horas de generador al año que debe evitar una batería adicional para justificarse.
