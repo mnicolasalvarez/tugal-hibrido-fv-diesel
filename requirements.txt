@@ -2,3 +2,5 @@ pvlib>=0.11
 pandas>=2.0
 numpy>=1.24
 matplotlib>=3.7
+notebook>=7.0
+ipykernel>=6.0
